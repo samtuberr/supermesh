@@ -1,0 +1,50 @@
+{
+  "started": "2026-12-22T00:41:02.112380+00:00",
+  "build": [
+    "g++",
+    "-std=c++17",
+    "-O3",
+    "-fopenmp",
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic",
+    "solver.cpp",
+    "-o",
+    "solver"
+  ],
+  "platform": "Linux-7.0.0-1018-gcp-x86_64-with-glibc2.43",
+  "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+  "numpy": "2.5.5",
+  "xlsxwriter": "3.3.7",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8581C CPU @ 2.10GHz",
+  "compiler": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+  "sources": {
+    "solver.cpp": "2f6b88f2e6268ff8cac2323f079f0df15de442971722e41f80d05be9e6ca5314",
+    "report.py": "d3b88d93e30aaf42b8122ea2b5b18468e5d232936af26b7aa67afcedbb081d87",
+    "run.py": "5d18277146668ffd123025afd750dfb56a32846692d4826b472a27c815b60565",
+    "requirements.txt": "03b3ed1ab9b230c9d34e0a877b97cfdd8da4be1f8d176e901fbffdbe4662a602",
+    "view.html": "0f39dfe5fd04330ae1a64c5721c7e3473d8372fc848f4619dab5c547b3c79ef1",
+    "plan.json": "33198a7ecf3ec8bac56509335db8a225fb046a189e13b807f45fe7cfdc2b8a51",
+    "Freezi_GPU_Test_Plan.md": "41b8901fadb6b271233ee91f9ba75eacb4d594b841f6741418e31bb810ebd8c1"
+  },
+  "windows_command": [
+    "./solver",
+    "40",
+    "3200",
+    "1600",
+    "100",
+    "3",
+    "0.055",
+    "0.8",
+    "2.6",
+    "B00",
+    "windows",
+    "-",
+    "-",
+    "4",
+    "5",
+    "1.5",
+    "3.0",
+    "4.5"
+  ]
+}

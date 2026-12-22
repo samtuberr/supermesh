@@ -1,0 +1,2 @@
+numpy>=1.24
+XlsxWriter>=3.1

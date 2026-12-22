@@ -1,0 +1,22 @@
+{
+  "grid": 40,
+  "steps": 3200,
+  "spinup": 1600,
+  "output_every": 100,
+  "tip_gap": 3,
+  "tip_speed": 0.055,
+  "relaxation_time": 0.8,
+  "training_widths": [1.5, 3.0, 4.5],
+  "cases": {"nominal": 2.6, "narrow": 2.0, "wide": 4.0},
+  "trials": 5,
+  "workers": 4,
+  "seed": 173,
+  "limits": {
+    "peak_mass_drift": 0.0001,
+    "velocity_rms_over_tip": 0.02,
+    "gap_max_over_tip": 0.08,
+    "torque_relative_rms": 0.05,
+    "steady_mean_relative_error": 0.03
+  },
+  "meaningful_torque_difference": 0.07
+}

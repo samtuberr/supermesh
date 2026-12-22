@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Freezi · CPU proof of concept</title>
+<style>
+:root{--ink:var(--foreground,#143342);--soft:var(--muted-foreground,#627782);--line:var(--border,#d7e1e4);--accent1:var(--chart-1,#13877e);--accent2:var(--chart-2,#ba6a2d);--accent3:var(--chart-3,#796abd);font:14px/1.45 var(--font-sans,system-ui,sans-serif);color:var(--ink);font-variant-numeric:tabular-nums}
+body{margin:12px auto;max-width:850px}
+*{box-sizing:border-box}
+h2,p{margin:0}h2{font-size:16px;font-weight:620}p,small{color:var(--soft);font-size:12px}
+select,button{font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:8px;padding:5px 9px;cursor:pointer}
+option{color:#143342;background:white}
+header,.between,.legend{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+header{margin-bottom:13px}
+.label{font-size:11px;font-weight:650;letter-spacing:1.2px;text-transform:uppercase;color:var(--soft)}
+#bars{margin:10px 0}
+.row{display:grid;align-items:center;gap:10px;grid-template-columns:174px 1fr 71px 58px;padding:5px 0;font-size:13px}
+.row span:nth-last-child(-n+2){text-align:right}
+.track{height:12px;border-radius:3px;background:color-mix(in srgb,var(--soft) 9%,transparent)}
+.bar{height:100%;border-radius:3px;background:var(--accent1);min-width:2px}
+#cost{font-size:13px;line-height:1.55;color:var(--ink)}
+section{border-top:1px solid var(--line);padding-top:15px;margin-top:17px}
+.inspector{display:grid;grid-template-columns:200px 1fr;align-items:center;gap:24px}
+canvas{width:100%;display:block;border-radius:12px;background:#0a2035}
+input{width:100%;accent-color:var(--accent1);margin:10px 0 0}
+.scale{height:6px;background:linear-gradient(90deg,#0c2747,#116490,#20a79b,#abe097,#ffda59);border-radius:4px;flex:1}
+.legend{font-size:12px;justify-content:flex-start;margin:8px 0}
+.metrics{display:grid;grid-template-columns:1fr auto auto;gap:6px 14px;margin:10px 0;font-size:13px}
+.metrics>*:nth-child(3n),.metrics>*:nth-child(3n-1){text-align:right}
+#method{max-width:100%}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+svg{width:100%;height:160px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+@media(max-width:540px){
+.row{grid-template-columns:115px 1fr 56px 46px;gap:6px;font-size:12px}
+.inspector,.charts{grid-template-columns:1fr;gap:10px}
+.field{width:180px;margin:auto}
+}
+</style>
+<header><div class="label">Freezi &nbsp; / &nbsp; Synthetic 2D cup &nbsp; · &nbsp; CPU</div>
+<label>Case &nbsp;<select id="case"><option value="nominal">Nominal</option><option value="narrow">Narrow</option><option value="wide">Wide</option></select></label></header>
+<div class="between"><h2>Median time per run</h2><select id="mode" aria-label="Timing mode"><option value="cold">Cold · include fitting</option><option value="reuse">Reuse · load model</option></select></div>
+<div id="bars"></div>
+<p id="cost"></p>
+<section class="inspector">
+<div class="field">
+<canvas width="320" height="320" id="cup" aria-label="Simulated velocity magnitude with paddle overlay"></canvas>
+<div class="legend">0 <span class="scale"></span> tip speed</div>
+<div class="between"><small id="phase"></small><small id="step"></small></div>
+<input type="range" min="1" max="32" value="27" id="frame" aria-label="Saved frame">
+</div>
+<div>
+<div class="between"><h2>Output checks</h2><select id="method" aria-label="Inspect method"></select></div>
+<div class="metrics" id="metrics"></div>
+<p id="rank"></p>
+</div>
+</section>
+<section>
+<h2>Speedup with exact window starts</h2>
+<div class="legend" id="legend"></div>
+<div class="charts" id="plots"></div>
+<p id="windowNote"></p>
+</section>
+<script>
+const data=/*DATA*/;
+const el=id=>document.getElementById(id), p=data.plan;
+const colors=['var(--accent1)','var(--accent2)','var(--accent3)'];
+const pct=x=>x==0?'0%':x<.00001?'&lt;0.001%':(100*x).toFixed(2)+'%';
+const ms=x=>(x*1000).toFixed(1)+' ms';
+const selected=()=>data.results.filter(r=>r.case===el('case').value && r.mode===el('mode').value);
+for(const r of selected()) el('method').add(new Option(r.method+' · '+r.variant,r.method));
+el('method').value='L08';
+function update(){
+  const rows=selected(), max=Math.max(...rows.map(r=>+r.seconds));
+  el('bars').innerHTML=rows.map(r=>'<div class="row"><span>'+r.variant+'</span><div class="track"><div class="bar" style="width:'+100*r.seconds/max+'%;background:'+(r.method==='L08'?colors[1]:r.method==='B00'?'var(--soft)':colors[0])+'"></div></div><span>'+ms(r.seconds)+'</span><span>'+Number(r.speedup).toFixed(2)+'×</span></div>').join('');
+  const [cold,reuse]=data.results.filter(r=>r.case===el('case').value&&r.method==='L08');
+  el('cost').textContent='Width regression takes '+ms(cold.seconds)+' with three training runs and '+ms(reuse.seconds)+' when loaded. It estimates saved outputs for this motion schedule. Only the other five methods step the fluid forward.';
+  const r=rows.find(r=>r.method===el('method').value),rank=data.ranking.find(d=>d.method===r.method);
+  const names=['Peak mass drift','Velocity RMS / tip','Peak gap error / tip','Torque RMS error','Mean torque error'];
+  el('metrics').innerHTML='<small>vs. same-grid B00</small><small>Measured</small><small>Limit</small>'+Object.entries(p.limits).map(([k,v],i)=>'<span>'+names[i]+'</span><span>'+(r[k]>v?'✕ ':'')+pct(r[k])+'</span><span>'+pct(v)+'</span>').join('');
+  el('rank').textContent=(r.accuracy==='pass'?'Within mock limits.':'Outside mock limits.')+' The wide paddle’s mean torque is '+(100*Math.abs(rank.relative_delta)).toFixed(1)+'% '+(rank.relative_delta>0?'higher':'lower')+' than the narrow paddle’s. Holdout order — '+rank.order+'.';
+  const frame=+el('frame').value,t=frame*p.output_every;
+  el('step').textContent='Step '+t;el('phase').textContent=t<=p.spinup?'Spin-up':'Steady';
+  const ctx=el('cup').getContext('2d'), n=p.grid, R=n/2-1, tip=R-p.tip_gap;
+  const bytes=atob(data.frames[r.output]), palette=[[12,39,71],[17,100,144],[32,167,155],[171,224,151],[255,218,89]];
+  ctx.setTransform(320/n,0,0,320/n,160,160);ctx.clearRect(-n/2,-n/2,n,n);
+  for(let j=0;j<n;j++) for(let i=0;i<n;i++){
+    const x=i-n/2,y=j-n/2;
+    if(Math.hypot(x+.5,y+.5)>=R)continue;
+    const u=bytes.charCodeAt((frame-1)*n*n+j*n+i)/255*4,l=Math.min(3,Math.floor(u));
+    ctx.fillStyle='rgb('+palette[l].map((v,k)=>Math.round(v+(u-l)*(palette[l+1][k]-v))).join(',')+')';
+    ctx.fillRect(x,y,1.01,1.01);
+  }
+  ctx.strokeStyle='#ffffffa0';ctx.lineWidth=.16;ctx.beginPath();ctx.arc(0,0,R,0,2*Math.PI);ctx.stroke();
+  ctx.rotate(p.tip_speed/tip*(t<=p.spinup?t*(t+1)/(2*p.spinup):t-(p.spinup-1)/2));
+  const width=p.cases[r.case];ctx.strokeStyle='white';ctx.strokeRect(-tip,-width/2,2*tip,width);
+}
+for(const key of ['case','mode','method','frame'])el(key).oninput=update;
+update();
+el('legend').innerHTML=colors.map((c,i)=>'<span><i class="dot" style="background:'+c+'"></i>'+(i+1)+' sweep'+(i?'s':'')+'</span>').join('');
+const ticks=[1,4,8,16],limit=Math.ceil(Math.max(...data.windows.map(w=>w.ceiling))),X=i=>42+84*i,Y=v=>132-106*v/limit;
+for(const phase of ['startup','steady']){
+  let plot='<svg viewBox="0 0 325 160" role="img" aria-label="'+phase+' speedup"><g font-size="12" fill="currentColor"><text x="42" y="14" font-weight="600">'+(phase==='startup'?'Spin-up':'Steady')+'</text>';
+  for(let i=0;i<=limit;i++)plot+='<text x="8" y="'+(Y(i)+4)+'">'+i+'×</text><path d="M36 '+Y(i)+'h269" stroke="currentColor" opacity="'+(i===1?.5:.13)+'"/>';
+  ticks.forEach((n,i)=>plot+='<text x="'+X(i)+'" y="151" text-anchor="middle">'+n+'</text>');
+  colors.forEach((color,i)=>{
+    const series=data.windows.filter(d=>d.phase===phase&&d.sweeps===i+1);
+    plot+='<polyline points="'+series.map((d,j)=>X(j)+','+Y(d.ceiling)).join(' ')+'" stroke="'+color+'" stroke-width="2" fill="none"/>';
+    series.forEach((d,j)=>plot+='<circle cx="'+X(j)+'" cy="'+Y(d.ceiling)+'" r="3.5" fill="'+color+'"><title>'+d.windows+' windows · '+d.ceiling.toFixed(2)+'×</title></circle>');
+  });
+  el('plots').innerHTML+=plot+'</g></svg>';
+}
+el('windowNote').textContent='Horizontal axis shows the number of 100-step windows on '+p.workers+' CPU threads using nominal '+data.sequential+'. These batches start from known states and exclude prediction and correction. The curves show an optimistic ceiling.';
+</script>
+</html>

@@ -1,0 +1,72 @@
+{
+  "python": "3.14.4",
+  "numpy": "2.3.5",
+  "01": {
+    "states": 512,
+    "max_moment_error": 2.220446049250313e-16
+  },
+  "02": {
+    "fluid_fraction_saved": 0.5,
+    "coupled_fraction_saved": 0.25,
+    "direct_rms": 3.688392657937442e-07,
+    "split_rms": 8.82352768208979e-09
+  },
+  "03": {
+    "static": [
+      136,
+      16,
+      16,
+      16
+    ],
+    "greedy": [
+      46,
+      46,
+      46,
+      46
+    ]
+  },
+  "04": {
+    "reference_tests": 51200,
+    "candidate_tests": 1607,
+    "exact_hits": 282
+  },
+  "05": {
+    "status": "discrepancy",
+    "tau_f": 0.8,
+    "tau_c": 0.65,
+    "printed_round_trip": 0.66015625,
+    "inverse_control": 1.0
+  },
+  "07": {
+    "steps": 9,
+    "tiles_equal": true
+  },
+  "08": {
+    "cases": 9,
+    "max_relative_flux_error": 6.103515625999201e-05
+  },
+  "11": {
+    "classical": {
+      "sweeps": 7,
+      "max_endpoint_error": 5.739293137962953e-10,
+      "update_history": [
+        0.0644500379868802,
+        0.0069182386629240145,
+        0.0006995265357024882,
+        7.068842348125631e-05,
+        6.0195924294695335e-06,
+        3.74469973411784e-07,
+        1.703570951666622e-08
+      ]
+    },
+    "online_gp": {
+      "sweeps": 3,
+      "max_endpoint_error": 7.571096416469913e-09,
+      "update_history": [
+        0.06838780377648274,
+        4.1845718338540117e-05,
+        7.960057613054516e-09
+      ]
+    }
+  }
+}
